@@ -1,7 +1,12 @@
 {
-  "title": "RAGFlow Enterprise AI", "schemaVersion": 39,
+  "title": "RAGFlow Enterprise AI",
+  "schemaVersion": 39,
   "panels": [
-    {"type":"stat","title":"Agent requests","targets":[{"expr":"agent_requests_total"}]},
-    {"type":"stat","title":"Indexed documents","targets":[{"expr":"ragflow_documents_total"}]}
+    {"type": "stat", "title": "Agent requests", "targets": [{"expr": "sum(agent_requests_total)"}]},
+    {"type": "stat", "title": "Indexed documents", "targets": [{"expr": "ragflow_documents_total"}]},
+    {"type": "timeseries", "title": "Agent p95 latency (s)", "targets": [{"expr": "histogram_quantile(0.95, sum(rate(agent_request_latency_seconds_bucket[5m])) by (le, agent_id))"}]},
+    {"type": "stat", "title": "Cache hits", "targets": [{"expr": "ragflow_cache_hits_total"}]},
+    {"type": "stat", "title": "Cache misses", "targets": [{"expr": "ragflow_cache_misses_total"}]},
+    {"type": "stat", "title": "LLM fallbacks", "targets": [{"expr": "ragflow_llm_fallbacks_total"}]}
   ]
 }
