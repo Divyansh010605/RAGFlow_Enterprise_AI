@@ -45,7 +45,10 @@ def register(body:RegisterRequest):
         assigned_role = "admin" if is_first else "employee"
         user = {"id": user_id, "name": body.name, "email": str(body.email).lower(), "role": assigned_role}
         try:
-            conn.execute("INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)", (*user.values(), hash_password(body.password)))
+            conn.execute(
+                "INSERT INTO users(id,name,email,password_hash,role) VALUES(?,?,?,?,?)",
+                (user["id"], user["name"], user["email"], hash_password(body.password), user["role"])
+            )
         except Exception as exc:
             if "UNIQUE" in str(exc): raise HTTPException(409, "Email already registered")
             raise

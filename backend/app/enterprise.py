@@ -38,7 +38,7 @@ cache = RedisCache()
 def answer_with_llm(question: str, evidence: list[dict], custom_system_prompt: str | None = None) -> str | None:
     """Grounded completion with automatic model fallback."""
     if not GEMINI_API_KEY or not evidence: return None
-    context="\n\n".join(f"[{item.get('filename', item.get('source','source'))}]\n{item['text'][:1200]}" for item in evidence[:6])
+    context="\n\n".join(f"[{item.get('filename', item.get('source','source'))}]\n{item.get('text', '')[:1200]}" for item in evidence[:6])
     
     system_instruction = custom_system_prompt or (
         "You are RAGFlow Enterprise AI assistant. "
