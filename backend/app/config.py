@@ -50,3 +50,11 @@ QUERY_TRANSFORM_DEFAULT = os.getenv("QUERY_TRANSFORM_DEFAULT", "auto")
 ENABLE_CLAIM_GROUNDING = os.getenv("ENABLE_CLAIM_GROUNDING", "true").lower() == "true"
 GROUNDING_THRESHOLD = float(os.getenv("GROUNDING_THRESHOLD", "0.4"))
 
+# Phase 4: LangGraph & Langfuse tracing
+ENABLE_LANGFUSE = os.getenv("ENABLE_LANGFUSE", "false").lower() == "true"
+LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
+LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+WORKFLOW_NODE_TIMEOUT_SECONDS = float(os.getenv("WORKFLOW_NODE_TIMEOUT_SECONDS", "15.0"))
+WORKFLOW_MAX_RETRIES = int(os.getenv("WORKFLOW_MAX_RETRIES", "1"))
+

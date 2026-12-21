@@ -1,0 +1,27 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	query_analyzer(query_analyzer)
+	planner(planner)
+	retrieve(retrieve)
+	evidence(evidence)
+	retry_retrieve(retry_retrieve)
+	critic(critic)
+	response(response)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> query_analyzer;
+	critic --> response;
+	planner --> retrieve;
+	query_analyzer --> planner;
+	response --> __end__;
+	retrieve --> evidence;
+	retry_retrieve --> evidence;
+	evidence -.-> retry_retrieve;
+	evidence -.-> critic;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
