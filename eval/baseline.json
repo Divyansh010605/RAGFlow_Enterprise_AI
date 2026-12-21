@@ -1,0 +1,18 @@
+[
+  {
+    "config": "sparse_only",
+    "queries": 10,
+    "recall@5": 1.0,
+    "mrr": 0.8,
+    "ndcg@5": 0.8524,
+    "faithfulness": 1.0
+  },
+  {
+    "config": "hybrid_rrf",
+    "queries": 10,
+    "recall@5": 1.0,
+    "mrr": 0.8,
+    "ndcg@5": 0.8524,
+    "faithfulness": 1.0
+  }
+]
