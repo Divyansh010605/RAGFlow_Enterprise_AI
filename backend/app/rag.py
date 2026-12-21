@@ -82,6 +82,28 @@ def chunk(text: str, size: int = 900, overlap: int = 120) -> list[str]:
     return chunks
 
 
+def chunk_blocks(blocks: list[dict], size: int = 900, overlap: int = 120) -> list[dict]:
+    """Chunk structured document blocks while keeping tables whole and preserving metadata."""
+    out: list[dict] = []
+    for block in blocks:
+        txt = (block.get("text") or "").strip()
+        if not txt:
+            continue
+        meta = {
+            "kind": block.get("kind", "paragraph"),
+            "section_path": block.get("section_path", ""),
+            "page": block.get("page"),
+        }
+        if block.get("ocr_confidence") is not None:
+            meta["ocr_confidence"] = block["ocr_confidence"]
+        if meta["kind"] == "table":
+            out.append({"text": txt, "metadata": meta})
+        else:
+            for piece in chunk(txt, size=size, overlap=overlap):
+                out.append({"text": piece, "metadata": meta})
+    return out
+
+
 def _sparse_search(query: str, user_id: str, limit: int = 10) -> list[dict]:
     terms = tokens(query)
     if not terms:

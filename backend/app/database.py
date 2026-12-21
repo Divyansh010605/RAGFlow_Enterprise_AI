@@ -155,7 +155,7 @@ def _existing_columns(conn: _PortableConnection, table_name: str) -> set[str]:
 _SCHEMA_STATEMENTS = [
     "CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
     "CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, filename TEXT NOT NULL, file_type TEXT NOT NULL, content TEXT NOT NULL, status TEXT NOT NULL, content_hash TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
-    "CREATE TABLE IF NOT EXISTS chunks (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, text TEXT NOT NULL, ordinal INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS chunks (id TEXT PRIMARY KEY, document_id TEXT NOT NULL, text TEXT NOT NULL, ordinal INTEGER NOT NULL, metadata TEXT DEFAULT '{}')",
     "CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
     "CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
     "CREATE TABLE IF NOT EXISTS agent_runs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, query TEXT NOT NULL, status TEXT NOT NULL, latency_ms INTEGER, agent_id TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
@@ -178,6 +178,8 @@ def initialize() -> None:
             conn.execute("ALTER TABLE agent_runs ADD COLUMN agent_id TEXT")
         if "content_hash" not in _existing_columns(conn, "documents"):
             conn.execute("ALTER TABLE documents ADD COLUMN content_hash TEXT")
+        if "metadata" not in _existing_columns(conn, "chunks"):
+            conn.execute("ALTER TABLE chunks ADD COLUMN metadata TEXT DEFAULT '{}'")
 
         conn.execute("CREATE INDEX IF NOT EXISTS idx_documents_user_hash ON documents(user_id, content_hash)")
 

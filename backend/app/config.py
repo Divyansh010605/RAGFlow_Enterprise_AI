@@ -58,3 +58,6 @@ LANGFUSE_HOST = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
 WORKFLOW_NODE_TIMEOUT_SECONDS = float(os.getenv("WORKFLOW_NODE_TIMEOUT_SECONDS", "15.0"))
 WORKFLOW_MAX_RETRIES = int(os.getenv("WORKFLOW_MAX_RETRIES", "1"))
 
+# Phase 5: Docling parsing
+ENABLE_DOCLING = os.getenv("ENABLE_DOCLING", "false").lower() == "true"
+

@@ -34,7 +34,8 @@ from .observability import (
     AGENT_REQUESTS_TOTAL,
     render_metrics,
 )
-from .rag import chunk, search
+from .parsing import parse_document
+from .rag import chunk, chunk_blocks, search
 from .security import (
     audit,
     current_user,
@@ -119,37 +120,8 @@ def logout(user=Depends(current_user)):
 
 
 def extract(filename: str, raw: bytes) -> str:
-    suffix = Path(filename).suffix.lower()
-    if suffix not in {".txt", ".md", ".csv", ".json", ".pdf", ".docx", ".xlsx"}:
-        raise HTTPException(415, "Supported formats: PDF, DOCX, TXT, CSV, XLSX, Markdown")
-    try:
-        if suffix == ".docx":
-            from docx import Document
-
-            document = Document(BytesIO(raw))
-            parts = [p.text for p in document.paragraphs if p.text.strip()]
-            for table in document.tables:
-                parts.extend(" | ".join(cell.text.strip() for cell in row.cells) for row in table.rows)
-            return "\n".join(parts)
-        if suffix == ".pdf":
-            from pypdf import PdfReader
-
-            return "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(raw)).pages)
-        if suffix == ".xlsx":
-            from openpyxl import load_workbook
-
-            workbook = load_workbook(BytesIO(raw), read_only=True, data_only=True)
-            rows = []
-            for sheet in workbook.worksheets:
-                rows.append(f"Sheet: {sheet.title}")
-                rows.extend(
-                    " | ".join("" if value is None else str(value) for value in row)
-                    for row in sheet.iter_rows(values_only=True)
-                )
-            return "\n".join(rows)
-        return raw.decode("utf-8-sig", errors="replace")
-    except Exception as exc:
-        raise HTTPException(422, f"Unable to extract text from {suffix[1:].upper()} file: {exc}")
+    blocks = parse_document(filename, raw)
+    return "\n\n".join(b["text"] for b in blocks if b.get("text"))
 
 
 @app.post("/api/documents/upload")
@@ -160,7 +132,8 @@ async def upload(
     raw = await file.read()
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File exceeds upload limit")
-    text = extract(file.filename or "upload.txt", raw)
+    blocks = parse_document(file.filename or "upload.txt", raw)
+    text = "\n\n".join(b["text"] for b in blocks if b.get("text"))
     if len(text.strip()) < 3:
         raise HTTPException(422, "No extractable text found")
     if re.search(
@@ -188,9 +161,14 @@ async def upload(
                 "duplicate": True,
             }
 
+    import json as _json
+
     did = str(uuid4())
-    pieces = chunk(text)
-    chunk_records = [{"id": str(uuid4()), "text": p, "ordinal": i} for i, p in enumerate(pieces)]
+    pieces = chunk_blocks(blocks)
+    chunk_records = [
+        {"id": str(uuid4()), "text": p["text"], "ordinal": i, "metadata": p["metadata"]}
+        for i, p in enumerate(pieces)
+    ]
     content_preview = text.strip()[:200]
     with connection() as conn:
         conn.execute(
@@ -198,8 +176,8 @@ async def upload(
             (did, user["id"], file.filename, Path(file.filename or "").suffix, content_preview, "ready", content_hash),
         )
         conn.executemany(
-            "INSERT INTO chunks(id,document_id,text,ordinal) VALUES(?,?,?,?)",
-            [(c["id"], did, c["text"], c["ordinal"]) for c in chunk_records],
+            "INSERT INTO chunks(id,document_id,text,ordinal,metadata) VALUES(?,?,?,?,?)",
+            [(c["id"], did, c["text"], c["ordinal"], _json.dumps(c["metadata"])) for c in chunk_records],
         )
 
     upsert_qdrant_chunks(user["id"], did, file.filename or "upload.txt", chunk_records)
