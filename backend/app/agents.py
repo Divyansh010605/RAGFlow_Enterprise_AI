@@ -7,6 +7,7 @@ from .config import NEO4J_URI
 from .rag import search
 from .database import connection
 from .enterprise import answer_with_llm, cache, cypher_read, generate_text_with_llm
+from .grounding import verify_claims
 from .observability import CACHE_HITS_TOTAL, CACHE_MISSES_TOTAL
 from .query_transform import transform_query
 from .security import validate_sales_sql
@@ -30,6 +31,9 @@ class AgentState:
     citations: list[dict] = field(default_factory=list)
     query_strategy: str = "none"
     transformed_queries: list[str] = field(default_factory=list)
+    claims: list[dict] = field(default_factory=list)
+    support_ratio: float = 1.0
+    abstained: bool = False
 
 
 _SQL_KEYWORDS = ("sales", "revenue", "lowest", "highest", "region", "quarter", "money", "total", "average", "avg")
@@ -197,6 +201,20 @@ def evaluate(state: AgentState) -> AgentState:
 def critic_check(state: AgentState) -> AgentState:
     if not state.evidence:
         state.critic_feedback = "No supporting evidence found."
+        state.claims = []
+        state.support_ratio = 0.0
+        state.abstained = True
+        return state
+
+    if state.answer:
+        report = verify_claims(state.answer, state.evidence)
+        state.claims = report["claims"]
+        state.support_ratio = report["support_ratio"]
+        state.abstained = report["abstained"]
+        if state.abstained:
+            state.critic_feedback = f"Low claim support ({state.support_ratio:.0%}); abstaining or retrying."
+        else:
+            state.critic_feedback = f"Grounded ({state.support_ratio:.0%} claims supported)."
     elif state.evaluation_score < 0.34:
         state.critic_feedback = "Limited evidence coverage; answer may be incomplete."
     else:
@@ -310,12 +328,16 @@ def run(
         "answer": state.answer,
         "citations": citations,
         "confidence": round(state.evaluation_score, 2),
+        "claims": state.claims,
+        "abstained": state.abstained,
         "workflow": {
             "intent": state.intent,
             "complexity": state.complexity,
             "sources": state.sources,
             "plan": state.plan,
             "retries": state.retries,
+            "query_strategy": state.query_strategy,
+            "support_ratio": state.support_ratio,
             "latency_ms": round((perf_counter() - started) * 1000),
             "cache_hit": False,
         },

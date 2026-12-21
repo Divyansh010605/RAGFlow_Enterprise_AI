@@ -71,11 +71,27 @@ def build_workflow(checkpointer=None):
         return {"state": st}
 
     def critic_node(data: WorkflowState):
-        return {"state": critic_check(data["state"])}
+        st = data["state"]
+        # Generate candidate answer before claim verification
+        if not st.answer:
+            st.answer = response(st)
+        st = critic_check(st)
+        # One stricter retry if claim support is below threshold
+        if st.abstained and st.evidence and st.retries < 2:
+            st.retries += 1
+            st.answer = response(st)
+            st = critic_check(st)
+        return {"state": st}
 
     def response_node(data: WorkflowState):
         st = data["state"]
-        st.answer = response(st)
+        if st.abstained and st.evidence:
+            st.answer = (
+                "I cannot verify enough claims in the retrieved evidence to answer confidently. "
+                "Please upload more specific documents or refine your query."
+            )
+        elif not st.answer:
+            st.answer = response(st)
         return {"state": st}
 
     def should_retry(data: WorkflowState) -> str:

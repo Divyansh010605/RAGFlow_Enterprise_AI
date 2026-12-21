@@ -46,3 +46,7 @@ RERANKER_KEEP_K = int(os.getenv("RERANKER_KEEP_K", "6"))
 ENABLE_QUERY_TRANSFORM = os.getenv("ENABLE_QUERY_TRANSFORM", "true").lower() == "true"
 QUERY_TRANSFORM_DEFAULT = os.getenv("QUERY_TRANSFORM_DEFAULT", "auto")
 
+# Phase 3: Claim-level grounding
+ENABLE_CLAIM_GROUNDING = os.getenv("ENABLE_CLAIM_GROUNDING", "true").lower() == "true"
+GROUNDING_THRESHOLD = float(os.getenv("GROUNDING_THRESHOLD", "0.4"))
+
