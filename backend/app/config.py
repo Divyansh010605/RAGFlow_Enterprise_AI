@@ -36,3 +36,9 @@ RATE_LIMIT_CHAT = int(os.getenv("RATE_LIMIT_CHAT", "60"))
 RATE_LIMIT_UPLOAD = int(os.getenv("RATE_LIMIT_UPLOAD", "30"))
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 
+# Phase 1: Cross-encoder reranker
+ENABLE_RERANKER = os.getenv("ENABLE_RERANKER", "false").lower() == "true"
+RERANKER_MODEL = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base")
+RERANKER_TOP_N = int(os.getenv("RERANKER_TOP_N", "50"))
+RERANKER_KEEP_K = int(os.getenv("RERANKER_KEEP_K", "6"))
+

@@ -123,9 +123,10 @@ def run_ablation(config_name: str, gold: list[dict], user_id: str, k: int = 5) -
         q = item["query"]
         if config_name == "sparse_only":
             hits = _sparse_search(q, user_id, limit=k)
+        elif config_name == "hybrid_rrf_rerank":
+            hits = search(q, user_id, limit=k, use_reranker=True)
         else:
-            # hybrid_rrf (and future rerank/qtransform ablations gated by env flags)
-            hits = search(q, user_id, limit=k)
+            hits = search(q, user_id, limit=k, use_reranker=False)
         m = compute_retrieval_metrics(hits, item, k=k)
         recalls.append(m["recall"])
         mrrs.append(m["mrr"])
