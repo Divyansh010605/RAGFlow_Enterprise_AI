@@ -8,6 +8,7 @@ from .rag import search
 from .database import connection
 from .enterprise import answer_with_llm, cache, cypher_read, generate_text_with_llm
 from .observability import CACHE_HITS_TOTAL, CACHE_MISSES_TOTAL
+from .query_transform import transform_query
 from .security import validate_sales_sql
 
 
@@ -27,6 +28,8 @@ class AgentState:
     conversation_id: str | None = None
     answer: str = ""
     citations: list[dict] = field(default_factory=list)
+    query_strategy: str = "none"
+    transformed_queries: list[str] = field(default_factory=list)
 
 
 _SQL_KEYWORDS = ("sales", "revenue", "lowest", "highest", "region", "quarter", "money", "total", "average", "avg")
@@ -57,6 +60,9 @@ def analyze(state: AgentState) -> AgentState:
         state.sources.append("graph")
     state.complexity = "complex" if len(state.sources) > 1 or len(state.query) > 120 else "simple"
     state.intent = "business_analysis" if "sql" in state.sources else "knowledge_lookup"
+    qt = transform_query(state.query, history=state.history)
+    state.query_strategy = qt["strategy"]
+    state.transformed_queries = qt["queries"]
     return state
 
 
@@ -164,13 +170,22 @@ def retrieve_parallel(state: AgentState, query_override: str | None = None, doc_
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = []
         if "documents" in state.sources:
-            jobs.append(pool.submit(search, q, state.user_id, doc_limit))
+            doc_queries = [q] if query_override else (state.transformed_queries or [q])
+            for dq in doc_queries[:3]:
+                jobs.append(pool.submit(search, dq, state.user_id, doc_limit))
         if "sql" in state.sources and not query_override:
             jobs.append(pool.submit(sql_agent, state))
         if "graph" in state.sources and not query_override:
             jobs.append(pool.submit(graph_agent, state))
+        seen_chunks: set[str] = set()
         for job in jobs:
-            collected.extend(job.result())
+            for item in job.result():
+                cid = item.get("chunk_id")
+                if cid and cid in seen_chunks:
+                    continue
+                if cid:
+                    seen_chunks.add(cid)
+                collected.append(item)
     return collected
 
 

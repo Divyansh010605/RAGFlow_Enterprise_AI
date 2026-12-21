@@ -42,3 +42,7 @@ RERANKER_MODEL = os.getenv("RERANKER_MODEL", "BAAI/bge-reranker-base")
 RERANKER_TOP_N = int(os.getenv("RERANKER_TOP_N", "50"))
 RERANKER_KEEP_K = int(os.getenv("RERANKER_KEEP_K", "6"))
 
+# Phase 2: Query transformation
+ENABLE_QUERY_TRANSFORM = os.getenv("ENABLE_QUERY_TRANSFORM", "true").lower() == "true"
+QUERY_TRANSFORM_DEFAULT = os.getenv("QUERY_TRANSFORM_DEFAULT", "auto")
+
