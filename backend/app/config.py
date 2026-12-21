@@ -65,3 +65,7 @@ ENABLE_DOCLING = os.getenv("ENABLE_DOCLING", "false").lower() == "true"
 ENABLE_OCR = os.getenv("ENABLE_OCR", "false").lower() == "true"
 OCR_ENGINE = os.getenv("OCR_ENGINE", "paddleocr")
 
+# Phase 7: ColPali visual retrieval
+ENABLE_COLPALI = os.getenv("ENABLE_COLPALI", "false").lower() == "true"
+COLPALI_MODEL = os.getenv("COLPALI_MODEL", "vidore/colpali-v1.2")
+

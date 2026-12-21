@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 import re
 from uuid import uuid4
+from .colpali import answer_multimodal_with_gemini
 from .config import NEO4J_URI
 from .rag import search
 from .database import connection
@@ -268,6 +269,9 @@ def fallback_synthesize(query: str, evidence: list[dict]) -> str:
 
 
 def response(state: AgentState) -> str:
+    mm = answer_multimodal_with_gemini(state.query, state.evidence)
+    if mm:
+        return mm
     generated = answer_with_llm(state.query, state.evidence, history=state.history)
     if generated:
         return generated

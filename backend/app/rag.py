@@ -2,6 +2,7 @@
 from collections import Counter
 from math import log, sqrt
 import re
+from .colpali import search_colpali
 from .config import RERANKER_TOP_N
 from .database import connection
 from .enterprise import search_qdrant
@@ -217,10 +218,12 @@ def _expand_neighbors(results: list[dict], user_id: str) -> list[dict]:
 
 
 def search(query: str, user_id: str, limit: int = 5, use_reranker: bool | None = None) -> list[dict]:
-    """Hybrid search combining Qdrant dense vectors + BM25/cosine via RRF, optional reranker, and neighbor windowing."""
+    """Hybrid search combining Qdrant dense vectors, optional ColPali visual hits, and BM25/cosine via RRF."""
     candidate_pool = max(limit * 2, RERANKER_TOP_N)
     sparse_hits = _sparse_search(query, user_id, limit=candidate_pool)
     dense_hits = search_qdrant(query, user_id, limit=candidate_pool)
-    fused = rrf_fuse(dense_hits, sparse_hits, limit=candidate_pool)
+    visual_hits = search_colpali(query, user_id, limit=candidate_pool)
+    combined_dense = rrf_fuse(dense_hits, visual_hits, limit=candidate_pool) if visual_hits else dense_hits
+    fused = rrf_fuse(combined_dense, sparse_hits, limit=candidate_pool)
     reranked = rerank_candidates(query, fused, top_k=limit, enabled=use_reranker)
     return _expand_neighbors(reranked, user_id)

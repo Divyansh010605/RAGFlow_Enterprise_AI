@@ -19,6 +19,7 @@ from .agents import (
     invoke_sql_agent,
     run,
 )
+from .colpali import index_pdf_pages_colpali
 from .config import (
     CORS_ORIGINS,
     MAX_UPLOAD_BYTES,
@@ -233,6 +234,8 @@ async def upload(
         )
 
     upsert_qdrant_chunks(user["id"], did, file.filename or "upload.txt", chunk_records)
+    if suffix == ".pdf":
+        index_pdf_pages_colpali(user["id"], did, fname, raw)
     cache.invalidate_user(user["id"])
     audit(user["id"], "upload", did)
     return {"id": did, "filename": file.filename, "status": "ready", "chunks": len(pieces)}
