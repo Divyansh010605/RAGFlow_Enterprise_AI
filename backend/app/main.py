@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from io import BytesIO
+import os
 from pathlib import Path
 import re
 from time import perf_counter
 from uuid import uuid4
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import PlainTextResponse
 from .agents import (
@@ -34,6 +35,7 @@ from .observability import (
     AGENT_REQUESTS_TOTAL,
     render_metrics,
 )
+from .ocr import IMAGE_EXTENSIONS, extract_with_ocr, is_scanned_document
 from .parsing import parse_document
 from .rag import chunk, chunk_blocks, search
 from .security import (
@@ -124,15 +126,65 @@ def extract(filename: str, raw: bytes) -> str:
     return "\n\n".join(b["text"] for b in blocks if b.get("text"))
 
 
+def _process_ocr_background(document_id: str, user_id: str, filename: str, raw: bytes) -> None:
+    import json as _json
+
+    blocks = extract_with_ocr(filename, raw, enabled=True)
+    if not blocks:
+        with connection() as conn:
+            conn.execute("UPDATE documents SET status='failed' WHERE id=? AND user_id=?", (document_id, user_id))
+        return
+    pieces = chunk_blocks(blocks)
+    chunk_records = [
+        {"id": str(uuid4()), "text": p["text"], "ordinal": i, "metadata": p["metadata"]}
+        for i, p in enumerate(pieces)
+    ]
+    preview = " ".join(b["text"] for b in blocks)[:200]
+    with connection() as conn:
+        conn.execute(
+            "UPDATE documents SET content=?, status='ready' WHERE id=? AND user_id=?",
+            (preview, document_id, user_id),
+        )
+        conn.executemany(
+            "INSERT INTO chunks(id,document_id,text,ordinal,metadata) VALUES(?,?,?,?,?)",
+            [(c["id"], document_id, c["text"], c["ordinal"], _json.dumps(c["metadata"])) for c in chunk_records],
+        )
+    upsert_qdrant_chunks(user_id, document_id, filename, chunk_records)
+    cache.invalidate_user(user_id)
+
+
 @app.post("/api/documents/upload")
 async def upload(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user=Depends(rate_limit("upload", RATE_LIMIT_UPLOAD, RATE_LIMIT_WINDOW_SECONDS)),
 ):
     raw = await file.read()
     if len(raw) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "File exceeds upload limit")
-    blocks = parse_document(file.filename or "upload.txt", raw)
+    fname = file.filename or "upload.txt"
+    suffix = Path(fname).suffix.lower()
+
+    if suffix in IMAGE_EXTENSIONS:
+        from .config import ENABLE_OCR
+
+        if not (ENABLE_OCR or os.getenv("ENABLE_OCR", "").lower() == "true"):
+            raise HTTPException(415, "Supported formats: PDF, DOCX, TXT, CSV, XLSX, Markdown")
+        did = str(uuid4())
+        with connection() as conn:
+            conn.execute(
+                "INSERT INTO documents(id,user_id,filename,file_type,content,status,content_hash) VALUES(?,?,?,?,?,?,?)",
+                (did, user["id"], fname, suffix, "OCR processing...", "processing", sha256(raw).hexdigest()),
+            )
+        background_tasks.add_task(_process_ocr_background, did, user["id"], fname, raw)
+        audit(user["id"], "upload_ocr_queued", did)
+        return {"id": did, "filename": fname, "status": "processing", "chunks": 0}
+
+    blocks = parse_document(fname, raw)
+    if is_scanned_document(fname, blocks):
+        ocr_blocks = extract_with_ocr(fname, raw)
+        if ocr_blocks:
+            blocks = ocr_blocks
     text = "\n\n".join(b["text"] for b in blocks if b.get("text"))
     if len(text.strip()) < 3:
         raise HTTPException(422, "No extractable text found")

@@ -61,3 +61,7 @@ WORKFLOW_MAX_RETRIES = int(os.getenv("WORKFLOW_MAX_RETRIES", "1"))
 # Phase 5: Docling parsing
 ENABLE_DOCLING = os.getenv("ENABLE_DOCLING", "false").lower() == "true"
 
+# Phase 6: OCR pipeline
+ENABLE_OCR = os.getenv("ENABLE_OCR", "false").lower() == "true"
+OCR_ENGINE = os.getenv("OCR_ENGINE", "paddleocr")
+
