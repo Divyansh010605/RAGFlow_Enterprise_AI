@@ -75,7 +75,7 @@ graph TD
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/RAGFlow_Enterprise_AI.git
+git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
 cd RAGFlow_Enterprise_AI
 
 # 2. Configure environment variables
