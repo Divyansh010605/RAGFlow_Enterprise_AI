@@ -160,19 +160,38 @@ def render_markdown(results: list[dict], k: int = 5) -> str:
     return "\n".join(lines)
 
 
+def update_readme_eval_table(readme_path: Path, results_md: str) -> bool:
+    """Auto-fill the evaluation table in README.md between EVAL_TABLE markers."""
+    if not readme_path.is_file():
+        return False
+    content = readme_path.read_text(encoding="utf-8")
+    start_marker = "<!-- EVAL_TABLE_START -->"
+    end_marker = "<!-- EVAL_TABLE_END -->"
+    if start_marker not in content or end_marker not in content:
+        return False
+    table_lines = [line for line in results_md.splitlines() if line.startswith("|")]
+    block = f"{start_marker}\n" + "\n".join(table_lines) + f"\n{end_marker}"
+    before = content.split(start_marker, 1)[0]
+    after = content.split(end_marker, 1)[1]
+    readme_path.write_text(before + block + after, encoding="utf-8")
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run RAGFlow retrieval & faithfulness evaluation.")
     parser.add_argument("--gold", default=str(ROOT / "eval" / "gold.jsonl"))
     parser.add_argument("--out-json", default=str(ROOT / "eval" / "baseline.json"))
     parser.add_argument("--out-md", default=str(ROOT / "eval" / "results.md"))
+    parser.add_argument("--readme", default=str(ROOT / "README.md"))
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument(
         "--configs",
         nargs="+",
-        default=["sparse_only", "hybrid_rrf"],
+        default=["sparse_only", "hybrid_rrf", "hybrid_rrf_rerank"],
         help="Ablation configs to run",
     )
     parser.add_argument("--no-write", action="store_true", help="Print results without writing files")
+    parser.add_argument("--update-readme", action="store_true", help="Auto-fill README.md from eval results")
     args = parser.parse_args()
 
     gold = load_gold(Path(args.gold))
@@ -184,6 +203,8 @@ def main() -> int:
     if not args.no_write:
         Path(args.out_json).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
         Path(args.out_md).write_text(md, encoding="utf-8")
+        if args.update_readme:
+            update_readme_eval_table(Path(args.readme), md)
     print(json.dumps(results, indent=2))
     print("\n---MARKDOWN---\n" + md)
     return 0
