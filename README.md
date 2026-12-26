@@ -41,27 +41,27 @@ RAGFlow Enterprise AI unifies hybrid document retrieval (Qdrant dense vectors + 
 
 ```mermaid
 graph TD
-    User([User / Browser UI]) -->|HTTP / REST| API[FastAPI Backend Server]
+    User(["User / Browser UI"]) -->|HTTP / REST| API["FastAPI Backend Server"]
 
-    subgraph LangGraph Supervisor Pipeline
-        Start([START]) --> QA[query_analyzer + Query Transform]
-        QA --> Plan[planner]
-        Plan --> Retrieve[Parallel Retrieve: Qdrant + BM25 + ColPali + NL2SQL + NL2Cypher]
-        Retrieve --> Evidence[evidence + Reranker]
-        Evidence -->|low coverage| Retry[retry_retrieve]
+    subgraph SG1["LangGraph Supervisor Pipeline"]
+        Start(["START"]) --> QA["query_analyzer + Query Transform"]
+        QA --> Plan["planner"]
+        Plan --> Retrieve["Parallel Retrieve (Qdrant + BM25 + ColPali + NL2SQL + NL2Cypher)"]
+        Retrieve --> Evidence["evidence + Reranker"]
+        Evidence -->|low coverage| Retry["retry_retrieve"]
         Retry --> Evidence
-        Evidence -->|sufficient| Critic[critic: Claim Grounding]
-        Critic --> Response[response: Gemini / Offline Synth]
-        Response --> End([END])
+        Evidence -->|sufficient| Critic["critic (Claim Grounding)"]
+        Critic --> Response["response (Gemini / Offline Synth)"]
+        Response --> End(["END"])
     end
 
     API --> Start
 
-    subgraph Data & Storage Layer
-        Retrieve -->|Dense + Visual RRF| Qdrant[(Qdrant)]
-        Retrieve -->|Read-Only SQL| SQLDB[(SQLite / PostgreSQL 16)]
-        Retrieve -->|Read-Only Cypher| Neo4j[(Neo4j 5)]
-        QA -->|Cache Transforms & Answers| Redis[(Redis 7 / In-Memory)]
+    subgraph SG2["Data & Storage Layer"]
+        Retrieve -->|Dense + Visual RRF| Qdrant[("Qdrant")]
+        Retrieve -->|Read-Only SQL| SQLDB[("SQLite / PostgreSQL 16")]
+        Retrieve -->|Read-Only Cypher| Neo4j[("Neo4j 5")]
+        QA -->|Cache Transforms & Answers| Redis[("Redis 7 / In-Memory")]
     end
 ```
 
@@ -106,21 +106,23 @@ python scripts/run_eval.py --update-readme
 
 ### 1. Clone & Generate Environment Secrets
 
+`scripts/generate_env.py` reads `.env.example` and creates `.env` with fresh random secrets (`JWT_SECRET`, `POSTGRES_PASSWORD`, `NEO4J_PASSWORD`):
+
 **macOS / Linux:**
 ```bash
 git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
 cd RAGFlow_Enterprise_AI
-cp .env.example .env
-python3 scripts/generate_env.py --force
+python3 scripts/generate_env.py
 ```
 
 **Windows (PowerShell):**
 ```powershell
 git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
 cd RAGFlow_Enterprise_AI
-Copy-Item .env.example .env
-python scripts/generate_env.py --force
+python scripts/generate_env.py
 ```
+
+*(Pass `--force` if you want to overwrite an existing `.env`. Optionally add `GEMINI_API_KEY` to `.env` for live Gemini synthesis; leave it blank for deterministic offline mode.)*
 
 ### 2. Run with Docker Compose (Recommended)
 
