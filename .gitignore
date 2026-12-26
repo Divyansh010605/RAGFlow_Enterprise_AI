@@ -1,7 +1,7 @@
 # Environment variables & secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.pem
 *.key
 
@@ -30,8 +30,13 @@ wheels/
 .installed.cfg
 *.egg
 .pytest_cache/
+pytest-cache-files-*/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 
 # Node.js / Frontend
 frontend/node_modules/
@@ -47,6 +52,9 @@ backend/ragflow.db
 backend/data/
 *.sqlite
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 
 # Docker volumes & local data directories
 postgres_data/
@@ -72,4 +80,6 @@ Thumbs.db
 .gemini/
 .agents/
 scratch/
+logs/
+*.log
 decisions.md
