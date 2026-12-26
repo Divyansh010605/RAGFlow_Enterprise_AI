@@ -72,14 +72,8 @@ graph TD
 Run the evaluation suite against `eval/gold.jsonl` (10 starter questions) and auto-update this table via:
 
 ```bash
-<<<<<<< HEAD
 python scripts/run_eval.py --update-readme
 ```
-=======
-# 1. Clone the repository
-git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
-cd RAGFlow_Enterprise_AI
->>>>>>> 583c2ed3b1e184521e8c9e27b137c11c65de6a3b
 
 <!-- EVAL_TABLE_START -->
 | Config | Queries | Recall@5 | MRR | nDCG@5 | Faithfulness |
@@ -94,8 +88,8 @@ cd RAGFlow_Enterprise_AI
 
 | Mode | Typical Latency | External API Cost | Notes |
 |---|---:|---:|---|
-| Cache hit (`RedisCache`) | < 5 ms | \$0 | Invalidated automatically on upload/delete/reindex |
-| Offline deterministic mode | 15–80 ms | \$0 | Local BM25 + cosine, SQLite, deterministic synthesis |
+| Cache hit (`RedisCache`) | < 5 ms | $0 | Invalidated automatically on upload/delete/reindex |
+| Offline deterministic mode | 15–80 ms | $0 | Local BM25 + cosine, SQLite, deterministic synthesis |
 | Production LLM (`gemini-2.0-flash`) | 600–1,800 ms | Low (~0.1–0.5c/query) | Scales with `ENABLE_RERANKER` / `ENABLE_QUERY_TRANSFORM` |
 
 ---
@@ -110,16 +104,20 @@ cd RAGFlow_Enterprise_AI
 
 ## Quick Start (Cross-Platform)
 
-### 1. Generate Environment Secrets
+### 1. Clone & Generate Environment Secrets
 
 **macOS / Linux:**
 ```bash
+git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
+cd RAGFlow_Enterprise_AI
 cp .env.example .env
 python3 scripts/generate_env.py --force
 ```
 
 **Windows (PowerShell):**
 ```powershell
+git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
+cd RAGFlow_Enterprise_AI
 Copy-Item .env.example .env
 python scripts/generate_env.py --force
 ```
