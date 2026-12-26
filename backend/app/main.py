@@ -26,6 +26,7 @@ from .config import (
     RATE_LIMIT_CHAT,
     RATE_LIMIT_UPLOAD,
     RATE_LIMIT_WINDOW_SECONDS,
+    validate_startup_secrets,
 )
 from .database import connection, initialize
 from .enterprise import cache, delete_qdrant_document, upsert_qdrant_chunks
@@ -54,6 +55,7 @@ from .security import (
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    validate_startup_secrets()
     initialize()
     yield
 
