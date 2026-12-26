@@ -17,5 +17,6 @@ passlib[bcrypt]==1.7.4
 # Passlib 1.7.4 is not compatible with bcrypt 5.x's strict password-length API.
 bcrypt==4.0.1
 pytest==8.3.4
+pytest-cov==6.0.0
 httpx==0.28.1
 psycopg[binary]==3.2.3

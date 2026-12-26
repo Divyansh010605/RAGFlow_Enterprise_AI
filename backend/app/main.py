@@ -43,6 +43,7 @@ from .security import (
     audit,
     current_user,
     hash_password,
+    is_prompt_injection,
     rate_limit,
     revoke_token,
     token_for,
@@ -189,10 +190,7 @@ async def upload(
     text = "\n\n".join(b["text"] for b in blocks if b.get("text"))
     if len(text.strip()) < 3:
         raise HTTPException(422, "No extractable text found")
-    if re.search(
-        r"(?i)\bignore\s+(all\s+|previous\s+)?instructions\b|\breveal\s+(the\s+)?(system\s+prompt|confidential\b)|\bdeveloper\s+mode\s+output\b",
-        text,
-    ):
+    if is_prompt_injection(text):
         audit(user["id"], "blocked_prompt_injection", file.filename or "upload")
         raise HTTPException(422, "Document blocked by prompt-injection guard")
 

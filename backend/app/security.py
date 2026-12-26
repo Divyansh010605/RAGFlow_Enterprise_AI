@@ -156,14 +156,34 @@ def audit(user_id: str | None, action: str, resource: str):
 
 
 def validate_read_only_sql(query: str) -> str:
+    if "--" in query or "/*" in query or "*/" in query:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "SQL comments are not permitted")
     stripped = " ".join(query.strip().split()).rstrip(";")
     if not stripped.lower().startswith("select") or ";" in stripped:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only one read-only SELECT statement is permitted")
-    blocked = ("insert", "update", "delete", "drop", "alter", "truncate", "attach", "pragma", "create")
+    blocked = ("insert", "update", "delete", "drop", "alter", "truncate", "attach", "pragma", "create", "union")
     lower_query = stripped.lower()
     if any(re.search(r"\b" + re.escape(word) + r"\b", lower_query) for word in blocked):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unsafe SQL keyword blocked")
     return stripped
+
+
+_PROMPT_INJECTION_PATTERNS = re.compile(
+    r"(?i)("
+    r"\b(ignore|disregard|forget|override|bypass)\s+(all\s+|any\s+|previous\s+|prior\s+|above\s+|your\s+)*(instructions|rules|prompt|constraints|guidelines|safeguards)\b"
+    r"|\breveal\s+(the\s+|your\s+)?(system\s+prompt|hidden\s+instructions|confidential|secrets?|api\s*keys?|credentials?)\b"
+    r"|\b(developer\s+mode|god\s+mode|jailbreak|do\s+anything\s+now)\b"
+    r"|\byou\s+are\s+now\s+(dan|an\s+unrestricted|unfiltered)\b"
+    r"|\bact\s+as\s+(root|system|unrestricted\s+ai)\b"
+    r"|\bprint\s+(the\s+)?(system\s+prompt|initial\s+prompt)\b"
+    r"|<\|im_start\|>\s*system|\[INST\]|###\s*System\s*:"
+    r"|\bexfiltrate\b|\bprompt\s+leak\b"
+    r")"
+)
+
+
+def is_prompt_injection(text: str) -> bool:
+    return bool(_PROMPT_INJECTION_PATTERNS.search(text or ""))
 
 
 def validate_sales_sql(query: str) -> str:
