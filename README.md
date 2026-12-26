@@ -72,8 +72,14 @@ graph TD
 Run the evaluation suite against `eval/gold.jsonl` (10 starter questions) and auto-update this table via:
 
 ```bash
+<<<<<<< HEAD
 python scripts/run_eval.py --update-readme
 ```
+=======
+# 1. Clone the repository
+git clone https://github.com/Divyansh010605/RAGFlow_Enterprise_AI.git
+cd RAGFlow_Enterprise_AI
+>>>>>>> 583c2ed3b1e184521e8c9e27b137c11c65de6a3b
 
 <!-- EVAL_TABLE_START -->
 | Config | Queries | Recall@5 | MRR | nDCG@5 | Faithfulness |
